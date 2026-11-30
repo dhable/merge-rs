@@ -7,7 +7,7 @@ description = "A small library that cuts down on the amount of code required to 
 repository = "https://github.com/dhable/merge-rs"
 version = "0.4.0"
 edition = "2021"
-rust-version = "1.68.2"
+rust-version = "1.71"
 license = "MIT"
 readme = "README.md"
 
@@ -23,8 +23,5 @@ license.workspace = true
 readme.workspace = true
 
 [dependencies]
-derivative = "2.2.0"
 merge-rs-derive = { path = "./merge-rs-derive", version = "0.4.0" }
 
-[dev-dependencies]
-concat-idents = "1.1.3"

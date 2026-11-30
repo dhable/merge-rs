@@ -1,45 +1,101 @@
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::quote;
-use syn::{parse_macro_input, Ident};
-use darling::{ast, util, FromDeriveInput, FromField};
+use syn::{parse_macro_input, Data, DeriveInput, Field, Ident, LitBool, LitStr, Token};
 
-#[derive(Debug, FromField)]
-#[darling(attributes(merge_field))]
+const ATTR_NAME: &str = "merge_field";
+
+#[derive(Debug)]
 struct MergeField {
     ident: Option<Ident>,
     strategy: Option<String>,
-    #[darling(default)]
     skip: bool,
 }
 
-#[derive(Debug, FromDeriveInput)]
-#[darling(attributes(merge_field), supports(struct_any))]
-struct MergeTarget {
-    ident: Ident,
-    data: ast::Data<util::Ignored, MergeField>,
+impl MergeField {
+    fn from_field(field: &Field) -> syn::Result<Self> {
+        let mut strategy = None;
+        let mut skip = None;
+        for attr in &field.attrs {
+            if !attr.path().is_ident(ATTR_NAME) {
+                continue;
+            }
+            attr.parse_nested_meta(|meta| {
+                if meta.path.is_ident("skip") {
+                    if skip.is_some() {
+                        return Err(meta.error("duplicate `skip` option"));
+                    }
+                    skip = Some(if meta.input.peek(Token![=]) {
+                        meta.value()?.parse::<LitBool>()?.value
+                    } else {
+                        true
+                    });
+                    Ok(())
+                } else if meta.path.is_ident("strategy") {
+                    if strategy.is_some() {
+                        return Err(meta.error("duplicate `strategy` option"));
+                    }
+                    strategy = Some(meta.value()?.parse::<LitStr>()?.value());
+                    Ok(())
+                } else {
+                    Err(meta.error("unknown `merge_field` option, expected `skip` or `strategy`"))
+                }
+            })?;
+        }
+        Ok(Self {
+            ident: field.ident.clone(),
+            strategy,
+            skip: skip.unwrap_or(false),
+        })
+    }
+}
+
+fn parse_fields(input: &DeriveInput) -> syn::Result<Vec<MergeField>> {
+    let data = match &input.data {
+        Data::Struct(data) => data,
+        Data::Enum(_) | Data::Union(_) => {
+            return Err(syn::Error::new_spanned(
+                &input.ident,
+                "`Merge` and `MergeMut` can only be derived for structs",
+            ));
+        }
+    };
+
+    let mut fields = vec![];
+    let mut errors: Option<syn::Error> = None;
+    for field in &data.fields {
+        match MergeField::from_field(field) {
+            Ok(field) => fields.push(field),
+            Err(e) => match &mut errors {
+                Some(errors) => errors.combine(e),
+                None => errors = Some(e),
+            },
+        }
+    }
+    match errors {
+        Some(e) => Err(e),
+        None => Ok(fields),
+    }
 }
 
 type FieldGenFn = fn(MergeField, proc_macro2::TokenStream) -> Option<proc_macro2::TokenStream>;
 type TraitGenFn = fn(Ident, Vec<proc_macro2::TokenStream>) -> proc_macro2::TokenStream;
 
 fn gen_field_lines(
-    fields: Option<ast::Fields<MergeField>>,
+    fields: Vec<MergeField>,
     gen_field: FieldGenFn,
 ) -> Vec<proc_macro2::TokenStream> {
     let mut res = vec![];
-    if let Some(fields) = fields {
-        for (idx, field) in fields.into_iter().enumerate() {
-            let field_token = match &field.ident {
-                Some(field_name) => quote! { #field_name },
-                None => {
-                    let idx = syn::Index::from(idx);
-                    quote! { #idx }
-                }
-            };
-            if let Some(field) = gen_field(field, field_token) {
-                res.push(field);
+    for (idx, field) in fields.into_iter().enumerate() {
+        let field_token = match &field.ident {
+            Some(field_name) => quote! { #field_name },
+            None => {
+                let idx = syn::Index::from(idx);
+                quote! { #idx }
             }
+        };
+        if let Some(field) = gen_field(field, field_token) {
+            res.push(field);
         }
     }
     res
@@ -50,14 +106,10 @@ fn do_derive(
     gen_field: FieldGenFn,
     gen_trait: TraitGenFn,
 ) -> TokenStream {
-    let parsed = parse_macro_input!(input);
-    match MergeTarget::from_derive_input(&parsed) {
-        Err(e) => e.write_errors(),
-        Ok(target) => {
-            let target_ident = target.ident;
-            let fields = gen_field_lines(target.data.take_struct(), gen_field);
-            gen_trait(target_ident, fields)
-        }
+    let parsed = parse_macro_input!(input as DeriveInput);
+    match parse_fields(&parsed) {
+        Err(e) => e.to_compile_error(),
+        Ok(fields) => gen_trait(parsed.ident, gen_field_lines(fields, gen_field)),
     }.into()
 }
 
