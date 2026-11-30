@@ -5,7 +5,7 @@ members = ["merge-rs-derive"]
 authors = ["Dan Hable <dan@danhable.com>"]
 description = "A small library that cuts down on the amount of code required to merge two arbitrary structs into a new struct."
 repository = "https://github.com/dhable/merge-rs"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 rust-version = "1.71"
 license = "MIT"
@@ -23,5 +23,5 @@ license.workspace = true
 readme.workspace = true
 
 [dependencies]
-merge-rs-derive = { path = "./merge-rs-derive", version = "0.4.0" }
+merge-rs-derive = { path = "./merge-rs-derive", version = "0.4.1" }
 
