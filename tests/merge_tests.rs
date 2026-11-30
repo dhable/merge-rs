@@ -1,10 +1,13 @@
-use merge_rs::{Merge};
+use merge_rs::Merge;
 
-fn concat_string(lhs: &str, rhs: &String) -> Result<String, Box<dyn std::error::Error>> {
+fn concat_string(lhs: &str, rhs: &str) -> Result<String, Box<dyn std::error::Error>> {
     Ok(lhs.to_owned() + rhs)
 }
 
-fn sum<T: std::ops::Add<Output=T> + Copy>(lhs: &T, rhs: &T) -> Result<T, Box<dyn std::error::Error>> {
+fn sum<T: std::ops::Add<Output = T> + Copy>(
+    lhs: &T,
+    rhs: &T,
+) -> Result<T, Box<dyn std::error::Error>> {
     Ok(*lhs + *rhs)
 }
 
@@ -85,16 +88,24 @@ struct TupleStruct(
 
 #[test]
 fn test_tuple_struct() {
-    let left = TupleStruct(789, 1700319581526, NestedStruct {
-        name: "C".to_string(),
-        name_len: 1,
-        age: 5,
-    });
-    let right = TupleStruct(987, 1700319612124, NestedStruct {
-        name: "DD".to_string(),
-        name_len: 2,
-        age: 65,
-    });
+    let left = TupleStruct(
+        789,
+        1700319581526,
+        NestedStruct {
+            name: "C".to_string(),
+            name_len: 1,
+            age: 5,
+        },
+    );
+    let right = TupleStruct(
+        987,
+        1700319612124,
+        NestedStruct {
+            name: "DD".to_string(),
+            name_len: 2,
+            age: 65,
+        },
+    );
     let actual = left.merge(&right).expect("merge should be successful");
     assert_eq!(actual.0, 789);
     assert_eq!(actual.1, 1700319612124);
