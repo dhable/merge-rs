@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.4.0](https://github.com/dhable/merge-rs/compare/v0.3.0...v0.4.0) - 2023-11-20
+
+### Added
+
+- Replace the declarative macros with `Merge` and `MergeMut` derive macros, published in the new `merge-rs-derive` crate.
+
+### Fixed
+
+- Restore the `Option` and `Result` implementations.
+- Fix packaging so the derive crate is included.
+
+## [0.3.0](https://github.com/dhable/merge-rs/compare/v0.2.0...v0.3.0) - 2023-04-21
+
+### Added
+
+- Implement merge for `HashMap` and `BTreeMap`.
+
+### Fixed
+
+- Emit a warning if the result of `merge` is not used.
+
+## [0.2.0](https://github.com/dhable/merge-rs/releases/tag/v0.2.0) - 2022-10-27
+
+### Added
+
+- Merge implementations for additional collections, including `LinkedList`.
+- Rustdoc for the `Option` and `Result` implementations and the `Mergable` wrapper.

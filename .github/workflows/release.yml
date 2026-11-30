@@ -1,27 +1,58 @@
 name: Release
 
-permissions:
-  contents: write
+# On every push to main:
+#   - `release-pr` opens or updates a PR with the next version bump and
+#     CHANGELOG.md entry.
+#   - `release` publishes any crate whose version is not yet on crates.io,
+#     then tags and creates the GitHub Release. It does nothing until a
+#     release PR has been merged.
+# Configuration lives in release-plz.toml.
 
 on:
   push:
-    tags:
-      - v[0-9]+.*
+    branches: [ main ]
 
 jobs:
-  create-release:
+  release:
+    name: Publish release
+    if: github.repository_owner == 'dhable'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo package --locked
-      - uses: taiki-e/create-gh-release-action@v1
         with:
-          # (Required) GitHub token for creating GitHub Releases.
-          title: $version
-          branch: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5
+        with:
+          command: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: cargo publish --locked
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  release-pr:
+    name: Update release PR
+    if: github.repository_owner == 'dhable'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    # Don't cancel an in-flight run; let them finish in order.
+    concurrency:
+      group: release-plz-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: release-plz/action@v0.5
+        with:
+          command: release-pr
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
