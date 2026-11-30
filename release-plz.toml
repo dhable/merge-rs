@@ -1,0 +1,27 @@
+# Release automation for merge-rs. See https://release-plz.dev/docs/config
+#
+# Every push to `main` updates a release PR (version bump + CHANGELOG.md).
+# Merging that PR publishes both crates to crates.io, tags `vX.Y.Z`, and
+# creates the GitHub Release.
+
+[workspace]
+# One changelog for the whole project, at the repo root.
+changelog_path = "CHANGELOG.md"
+# Keep the existing `v0.4.0`-style tags instead of `<crate>-v<version>`.
+git_tag_name = "v{{ version }}"
+
+[[package]]
+name = "merge-rs"
+# Release the lib and derive crate together, always at the same version.
+version_group = "merge-rs"
+# Commits that only touch the derive crate still show up in the changelog.
+changelog_include = ["merge-rs-derive"]
+
+[[package]]
+name = "merge-rs-derive"
+version_group = "merge-rs"
+# Published alongside merge-rs, but the tag, GitHub Release and changelog
+# entry belong to merge-rs only.
+changelog_update = false
+git_tag_enable = false
+git_release_enable = false
