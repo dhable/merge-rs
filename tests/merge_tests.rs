@@ -1,17 +1,16 @@
+use std::convert::Infallible;
+
 use merge_rs::Merge;
 
-fn concat_string(lhs: &str, rhs: &str) -> Result<String, Box<dyn std::error::Error>> {
+fn concat_string(lhs: &str, rhs: &str) -> Result<String, Infallible> {
     Ok(lhs.to_owned() + rhs)
 }
 
-fn sum<T: std::ops::Add<Output = T> + Copy>(
-    lhs: &T,
-    rhs: &T,
-) -> Result<T, Box<dyn std::error::Error>> {
+fn sum<T: std::ops::Add<Output = T> + Copy>(lhs: &T, rhs: &T) -> Result<T, Infallible> {
     Ok(*lhs + *rhs)
 }
 
-fn max<T: PartialOrd + Copy>(lhs: &T, rhs: &T) -> Result<T, Box<dyn std::error::Error>> {
+fn max<T: PartialOrd + Copy>(lhs: &T, rhs: &T) -> Result<T, Infallible> {
     if *lhs < *rhs {
         Ok(*rhs)
     } else {
@@ -21,11 +20,11 @@ fn max<T: PartialOrd + Copy>(lhs: &T, rhs: &T) -> Result<T, Box<dyn std::error::
 
 #[derive(Debug, Merge)]
 struct NestedStruct {
-    #[merge_field(strategy = "concat_string")]
+    #[merge_field(strategy = concat_string)]
     name: String,
     #[merge_field(skip)]
     name_len: usize,
-    #[merge_field(strategy = "sum")]
+    #[merge_field(strategy = sum)]
     age: u8,
 }
 
@@ -34,7 +33,7 @@ struct NestedStruct {
 struct Named {
     #[merge_field(skip)]
     id: u64,
-    #[merge_field(strategy = "max")]
+    #[merge_field(strategy = max)]
     timestamp: u64,
     person: NestedStruct,
 }
@@ -82,7 +81,7 @@ fn test_unit_structs() {
 #[derive(Debug, Merge)]
 struct TupleStruct(
     #[merge_field(skip)] u64,
-    #[merge_field(strategy = "max")] u64,
+    #[merge_field(strategy = max)] u64,
     NestedStruct,
 );
 

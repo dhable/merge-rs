@@ -21,11 +21,11 @@ fn max<T: PartialOrd + Copy>(lhs: &mut T, rhs: &T) -> Result<(), Infallible> {
 
 #[derive(Debug, MergeMut)]
 struct NestedStruct {
-    #[merge_field(strategy = "concat_string")]
+    #[merge_field(strategy = concat_string)]
     name: String,
     #[merge_field(skip)]
     name_len: usize,
-    #[merge_field(strategy = "sum")]
+    #[merge_field(strategy = sum)]
     age: u8,
 }
 
@@ -34,7 +34,7 @@ struct NestedStruct {
 struct Named {
     #[merge_field(skip)]
     id: u64,
-    #[merge_field(strategy = "max")]
+    #[merge_field(strategy = max)]
     timestamp: u64,
     person: NestedStruct,
 }
@@ -82,7 +82,7 @@ fn test_unit_structs() {
 #[derive(Debug, MergeMut)]
 struct TupleStruct(
     #[merge_field(skip)] u64,
-    #[merge_field(strategy = "max")] u64,
+    #[merge_field(strategy = max)] u64,
     NestedStruct,
 );
 
