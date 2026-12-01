@@ -101,34 +101,29 @@ fn gen_field_lines(
     res
 }
 
-fn do_derive(
-    input: TokenStream,
-    gen_field: FieldGenFn,
-    gen_trait: TraitGenFn,
-) -> TokenStream {
+fn do_derive(input: TokenStream, gen_field: FieldGenFn, gen_trait: TraitGenFn) -> TokenStream {
     let parsed = parse_macro_input!(input as DeriveInput);
     match parse_fields(&parsed) {
         Err(e) => e.to_compile_error(),
         Ok(fields) => gen_trait(parsed.ident, gen_field_lines(fields, gen_field)),
-    }.into()
+    }
+    .into()
 }
 
 #[proc_macro_derive(MergeMut, attributes(merge_field))]
 pub fn derive_merge_mut(input: TokenStream) -> TokenStream {
     do_derive(
         input,
-        |field, field_token| {
-            match field.strategy {
-                _ if field.skip => None,
-                None => Some(quote! {
-                    self.#field_token.merge_mut(&other.#field_token)?;
-                }),
-                Some(strategy) => {
-                    let strategy_fn = Ident::new(&strategy, Span::call_site());
-                    Some(quote! {
-                        #strategy_fn(&mut self.#field_token, &other.#field_token); // TODO: bug here?
-                    })
-                }
+        |field, field_token| match field.strategy {
+            _ if field.skip => None,
+            None => Some(quote! {
+                self.#field_token.merge_mut(&other.#field_token)?;
+            }),
+            Some(strategy) => {
+                let strategy_fn = Ident::new(&strategy, Span::call_site());
+                Some(quote! {
+                    #strategy_fn(&mut self.#field_token, &other.#field_token)?;
+                })
             }
         },
         |target, fields| {
@@ -140,27 +135,26 @@ pub fn derive_merge_mut(input: TokenStream) -> TokenStream {
                     }
                 }
             }
-        })
+        },
+    )
 }
 
 #[proc_macro_derive(Merge, attributes(merge_field))]
 pub fn derive_merge(input: TokenStream) -> TokenStream {
     do_derive(
         input,
-        |field, field_token| {
-            match field.strategy {
-                _ if field.skip => Some(quote! {
-                    #field_token: self.#field_token.clone(),
-                }),
-                None => Some(quote! {
-                    #field_token: self.#field_token.merge(&other.#field_token)?,
-                }),
-                Some(strategy) => {
-                    let strategy_fn = Ident::new(&strategy, Span::call_site());
-                    Some(quote! {
-                        #field_token: #strategy_fn(&self.#field_token, &other.#field_token)?,
-                    })
-                }
+        |field, field_token| match field.strategy {
+            _ if field.skip => Some(quote! {
+                #field_token: self.#field_token.clone(),
+            }),
+            None => Some(quote! {
+                #field_token: self.#field_token.merge(&other.#field_token)?,
+            }),
+            Some(strategy) => {
+                let strategy_fn = Ident::new(&strategy, Span::call_site());
+                Some(quote! {
+                    #field_token: #strategy_fn(&self.#field_token, &other.#field_token)?,
+                })
             }
         },
         |target, fields| {
