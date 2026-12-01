@@ -1,14 +1,13 @@
 use proc_macro::TokenStream;
-use proc_macro2::Span;
-use quote::quote;
-use syn::{parse_macro_input, Data, DeriveInput, Field, Ident, LitBool, LitStr, Token};
+use quote::{quote, quote_spanned};
+use syn::spanned::Spanned;
+use syn::{parse_macro_input, Data, DeriveInput, Field, Ident, LitBool, Path, Token};
 
 const ATTR_NAME: &str = "merge_field";
 
-#[derive(Debug)]
 struct MergeField {
     ident: Option<Ident>,
-    strategy: Option<String>,
+    strategy: Option<Path>,
     skip: bool,
 }
 
@@ -35,7 +34,7 @@ impl MergeField {
                     if strategy.is_some() {
                         return Err(meta.error("duplicate `strategy` option"));
                     }
-                    strategy = Some(meta.value()?.parse::<LitStr>()?.value());
+                    strategy = Some(meta.value()?.parse::<Path>()?);
                     Ok(())
                 } else {
                     Err(meta.error("unknown `merge_field` option, expected `skip` or `strategy`"))
@@ -119,12 +118,9 @@ pub fn derive_merge_mut(input: TokenStream) -> TokenStream {
             None => Some(quote! {
                 self.#field_token.merge_mut(&other.#field_token)?;
             }),
-            Some(strategy) => {
-                let strategy_fn = Ident::new(&strategy, Span::call_site());
-                Some(quote! {
-                    #strategy_fn(&mut self.#field_token, &other.#field_token)?;
-                })
-            }
+            Some(strategy_fn) => Some(quote_spanned! {strategy_fn.span() =>
+                #strategy_fn(&mut self.#field_token, &other.#field_token)?;
+            }),
         },
         |target, fields| {
             quote! {
@@ -150,12 +146,9 @@ pub fn derive_merge(input: TokenStream) -> TokenStream {
             None => Some(quote! {
                 #field_token: self.#field_token.merge(&other.#field_token)?,
             }),
-            Some(strategy) => {
-                let strategy_fn = Ident::new(&strategy, Span::call_site());
-                Some(quote! {
-                    #field_token: #strategy_fn(&self.#field_token, &other.#field_token)?,
-                })
-            }
+            Some(strategy_fn) => Some(quote_spanned! {strategy_fn.span() =>
+                #field_token: #strategy_fn(&self.#field_token, &other.#field_token)?,
+            }),
         },
         |target, fields| {
             quote! {
