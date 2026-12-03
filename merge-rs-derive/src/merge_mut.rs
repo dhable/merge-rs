@@ -15,7 +15,7 @@ fn gen_field_merge_mut_stmts(
             // Next, use the strategy function if one is defined and allow it to
             // override the type's `MergeMut` implementation if one exists.
             Some(strategy_fn) => Some(quote_spanned! { strategy_fn.span() =>
-                #strategy_fn(&mut self.#member, &other.#member)?;
+                let () = #strategy_fn(&mut self.#member, &other.#member)?;
             }),
             // Default behavior is to call the type's `MergeMut` implementation to
             // handle the merging.
