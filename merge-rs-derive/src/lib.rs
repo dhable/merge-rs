@@ -1,22 +1,18 @@
 use proc_macro::TokenStream;
-use quote::{quote, quote_spanned};
-use syn::spanned::Spanned;
-use syn::{parse_macro_input, Data, DeriveInput, Field, Ident, LitBool, Path, Token};
-
-const ATTR_NAME: &str = "merge_field";
+use syn::{Data, DeriveInput, Field, LitBool, Member, Path, Token};
 
 struct MergeField {
-    ident: Option<Ident>,
+    member: Member,
     strategy: Option<Path>,
     skip: bool,
 }
 
 impl MergeField {
-    fn from_field(field: &Field) -> syn::Result<Self> {
+    fn new(member: &Member, field: &Field) -> syn::Result<Self> {
         let mut strategy = None;
         let mut skip = None;
         for attr in &field.attrs {
-            if !attr.path().is_ident(ATTR_NAME) {
+            if !attr.path().is_ident("merge_field") {
                 continue;
             }
             attr.parse_nested_meta(|meta| {
@@ -42,7 +38,7 @@ impl MergeField {
             })?;
         }
         Ok(Self {
-            ident: field.ident.clone(),
+            member: member.clone(),
             strategy,
             skip: skip.unwrap_or(false),
         })
@@ -62,8 +58,9 @@ fn parse_fields(input: &DeriveInput) -> syn::Result<Vec<MergeField>> {
 
     let mut fields = vec![];
     let mut errors: Option<syn::Error> = None;
-    for field in &data.fields {
-        match MergeField::from_field(field) {
+    let members = data.fields.members();
+    for (field, member) in data.fields.iter().zip(members) {
+        match MergeField::new(&member, field) {
             Ok(field) => fields.push(field),
             Err(e) => match &mut errors {
                 Some(errors) => errors.combine(e),
@@ -77,89 +74,15 @@ fn parse_fields(input: &DeriveInput) -> syn::Result<Vec<MergeField>> {
     }
 }
 
-type FieldGenFn = fn(MergeField, proc_macro2::TokenStream) -> Option<proc_macro2::TokenStream>;
-type TraitGenFn = fn(Ident, Vec<proc_macro2::TokenStream>) -> proc_macro2::TokenStream;
-
-fn gen_field_lines(
-    fields: Vec<MergeField>,
-    gen_field: FieldGenFn,
-) -> Vec<proc_macro2::TokenStream> {
-    let mut res = vec![];
-    for (idx, field) in fields.into_iter().enumerate() {
-        let field_token = match &field.ident {
-            Some(field_name) => quote! { #field_name },
-            None => {
-                let idx = syn::Index::from(idx);
-                quote! { #idx }
-            }
-        };
-        if let Some(field) = gen_field(field, field_token) {
-            res.push(field);
-        }
-    }
-    res
-}
-
-fn do_derive(input: TokenStream, gen_field: FieldGenFn, gen_trait: TraitGenFn) -> TokenStream {
-    let parsed = parse_macro_input!(input as DeriveInput);
-    match parse_fields(&parsed) {
-        Err(e) => e.to_compile_error(),
-        Ok(fields) => gen_trait(parsed.ident, gen_field_lines(fields, gen_field)),
-    }
-    .into()
-}
+mod merge;
+mod merge_mut;
 
 #[proc_macro_derive(MergeMut, attributes(merge_field))]
 pub fn derive_merge_mut(input: TokenStream) -> TokenStream {
-    do_derive(
-        input,
-        |field, field_token| match field.strategy {
-            _ if field.skip => None,
-            None => Some(quote! {
-                self.#field_token.merge_mut(&other.#field_token)?;
-            }),
-            Some(strategy_fn) => Some(quote_spanned! {strategy_fn.span() =>
-                #strategy_fn(&mut self.#field_token, &other.#field_token)?;
-            }),
-        },
-        |target, fields| {
-            quote! {
-                impl MergeMut for #target {
-                    fn merge_mut(&mut self, other: &Self) -> Result<(), Box<dyn std::error::Error>> {
-                        #(#fields)*
-                        Ok(())
-                    }
-                }
-            }
-        },
-    )
+    merge_mut::do_derive_merge_mut(input)
 }
 
 #[proc_macro_derive(Merge, attributes(merge_field))]
 pub fn derive_merge(input: TokenStream) -> TokenStream {
-    do_derive(
-        input,
-        |field, field_token| match field.strategy {
-            _ if field.skip => Some(quote! {
-                #field_token: self.#field_token.clone(),
-            }),
-            None => Some(quote! {
-                #field_token: self.#field_token.merge(&other.#field_token)?,
-            }),
-            Some(strategy_fn) => Some(quote_spanned! {strategy_fn.span() =>
-                #field_token: #strategy_fn(&self.#field_token, &other.#field_token)?,
-            }),
-        },
-        |target, fields| {
-            quote! {
-                impl Merge for #target {
-                    fn merge(&self, other: &Self) -> Result<Self, Box<dyn std::error::Error>> where Self: Sized {
-                        Ok(Self {
-                            #(#fields)*
-                        })
-                    }
-                }
-            }
-        },
-    )
+    merge::do_derive_merge(input)
 }

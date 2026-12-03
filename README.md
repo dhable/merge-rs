@@ -13,7 +13,7 @@ merge-rs = "0.4"
 ## Example
 
 ```rust
-fn special_concat(left: &str, right: &String) -> Result<String, Box<Error>> {
+fn special_concat(left: &str, right: &String) -> Result<String, Box<dyn Error>> {
     Ok(format!("{left}_{right}"))
 }
 
@@ -21,7 +21,7 @@ fn special_concat(left: &str, right: &String) -> Result<String, Box<Error>> {
 struct MyType {
     #[merge_field(skip)]
     transient_field: usize,
-    #[merge_field(strategy = "special_concat")]
+    #[merge_field(strategy = special_concat)]
     label: String
 }
 
