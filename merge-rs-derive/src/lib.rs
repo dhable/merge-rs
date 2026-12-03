@@ -25,16 +25,22 @@ impl MergeField {
                     } else {
                         true
                     });
-                    Ok(())
                 } else if meta.path.is_ident("strategy") {
                     if strategy.is_some() {
                         return Err(meta.error("duplicate `strategy` option"));
                     }
                     strategy = Some(meta.value()?.parse::<Path>()?);
-                    Ok(())
                 } else {
-                    Err(meta.error("unknown `merge_field` option, expected `skip` or `strategy`"))
+                    return Err(
+                        meta.error("unknown `merge_field` option, expected `skip` or `strategy`")
+                    );
                 }
+
+                if skip.is_some_and(|val| val) && strategy.is_some() {
+                    return Err(meta.error("cannot use both `skip` and `strategy`"));
+                }
+
+                Ok(())
             })?;
         }
         Ok(Self {
