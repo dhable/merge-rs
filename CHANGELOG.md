@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2](https://github.com/dhable/merge-rs/compare/v0.4.1...v0.4.2) - 2026-12-03
+
+### Added
+
+- expose type mismatch for strategy functions
+
+### Fixed
+
+- MergeMut accepted Merge strategy functions
+- use strategy function result in MergeMut
+
+### Other
+
+- streamline implementation
+
 ## [0.4.1](https://github.com/dhable/merge-rs/compare/v0.4.0...v0.4.1) - 2026-11-30
 
 ### Other
