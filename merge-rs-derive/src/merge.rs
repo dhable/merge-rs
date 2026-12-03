@@ -9,9 +9,9 @@ fn gen_field_merge_stmts(
     fields.map(|field| {
         let member = field.member;
         match field.strategy {
-            // Regardless of the strategy, if the field is flagged as skip then
-            // do not add a `.merge()` call for the field. `Merge`'s contract states
-            // a new object is returned so we need to clone the field instead.
+            // If the field is flagged as skip then do not add a `.merge()` call
+            //  for the field. `Merge`'s contract states a new object is returned
+            // so we need to clone the field instead.
             _ if field.skip => quote! { #member: self.#member.clone(), },
             // Next, use the strategy function if one is defined and allow it to
             // override the type's `Merge` implementation if one exists.
