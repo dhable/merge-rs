@@ -1,13 +1,17 @@
 # merge-rs
 
+[![Crates.io](https://img.shields.io/crates/v/merge-rs.svg)](https://crates.io/crates/merge-rs)
+[![Documentation](https://docs.rs/merge-rs/badge.svg)](https://docs.rs/merge-rs)
+
 A small library that cuts down on the amount of code required to merge two arbitrary
 structs into a new struct.
 
 [Documentation](https://docs.rs/merge-rs)
 
-```
-[dependencies]
-merge-rs = "0.4"
+## Installation
+
+```sh
+cargo add merge-rs
 ```
 
 ## Example
