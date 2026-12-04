@@ -19,7 +19,7 @@ fn gen_field_merge_mut_stmts(
             }),
             // Default behavior is to call the type's `MergeMut` implementation to
             // handle the merging.
-            None => Some(quote! {
+            None => Some(quote_spanned! { member.span() =>
                 ::merge_rs::MergeMut::merge_mut(&mut self.#member, &other.#member)?;
             }),
         }

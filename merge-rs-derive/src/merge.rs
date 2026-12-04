@@ -22,7 +22,7 @@ fn gen_field_merge_stmts(
             }
             // Default behavior is to call the type's `Merge` implementation to handle
             // the merging.
-            None => quote! {
+            None => quote_spanned! { member.span() =>
                 #member: ::merge_rs::Merge::merge(&self.#member, &other.#member)?,
             },
         }
