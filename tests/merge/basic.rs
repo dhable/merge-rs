@@ -1,22 +1,5 @@
-use std::convert::Infallible;
-
+use super::stub_strategies::*;
 use merge_rs::Merge;
-
-fn concat_string(lhs: &str, rhs: &str) -> Result<String, Infallible> {
-    Ok(lhs.to_owned() + rhs)
-}
-
-fn sum<T: std::ops::Add<Output = T> + Copy>(lhs: &T, rhs: &T) -> Result<T, Infallible> {
-    Ok(*lhs + *rhs)
-}
-
-fn max<T: PartialOrd + Copy>(lhs: &T, rhs: &T) -> Result<T, Infallible> {
-    if *lhs < *rhs {
-        Ok(*rhs)
-    } else {
-        Ok(*lhs)
-    }
-}
 
 #[derive(Debug, Merge)]
 struct NestedStruct {
@@ -111,41 +94,4 @@ fn test_tuple_struct() {
     assert_eq!(actual.2.name, "CDD".to_string());
     assert_eq!(actual.2.name_len, 1);
     assert_eq!(actual.2.age, 70);
-}
-
-mod unimported_tests {
-    #[derive(Debug, merge_rs::Merge)]
-    struct NameStruct {
-        #[merge_field(strategy = super::sum)]
-        field: u64,
-    }
-
-    #[derive(Debug, merge_rs::Merge)]
-    struct TupleStruct(#[merge_field(strategy = super::max)] u64);
-
-    #[derive(Debug, merge_rs::Merge)]
-    struct UnitStruct;
-
-    #[test]
-    fn test_named_struct() {
-        let lhs = NameStruct { field: 1 };
-        let rhs = NameStruct { field: 2 };
-        let actual = ::merge_rs::Merge::merge(&lhs, &rhs).expect("merge should be successful");
-        assert_eq!(actual.field, 3);
-    }
-
-    #[test]
-    fn test_tuple_struct() {
-        let lhs = TupleStruct(23);
-        let rhs = TupleStruct(22);
-        let actual = ::merge_rs::Merge::merge(&lhs, &rhs).expect("merge should be successful");
-        assert_eq!(actual.0, 23);
-    }
-
-    #[test]
-    fn test_unit_struct() {
-        let lhs = UnitStruct;
-        let rhs = UnitStruct;
-        let _ = ::merge_rs::Merge::merge(&lhs, &rhs).expect("merge should be successful");
-    }
 }
