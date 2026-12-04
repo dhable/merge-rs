@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/dhable/merge-rs/compare/v0.4.2...v0.5.0) - 2026-12-04
+
+### Added
+
+- [**breaking**] deny use of skip and strategy
+
+### Fixed
+
+- use member span for merge calls
+
+### Other
+
+- remove double documentation link
+- remove explicit version
+- split up test files
+- unimported usage
+
 ## [0.4.2](https://github.com/dhable/merge-rs/compare/v0.4.1...v0.4.2) - 2026-12-03
 
 ### Added
