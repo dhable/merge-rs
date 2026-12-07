@@ -1,7 +1,9 @@
 /// Trait for types that support merging two values and producing a new value
 /// with the result of the merge. The input values are left unchanged.
 pub trait Merge {
-    fn merge(&self, other: &Self) -> Result<Self, Box<dyn std::error::Error>> where Self: Sized;
+    fn merge(&self, other: &Self) -> Result<Self, Box<dyn std::error::Error>>
+    where
+        Self: Sized;
 }
 
 /// Trait for types that support merging two values and replace the target values
@@ -23,7 +25,10 @@ pub trait MergeMut {
 /// Two Option instances can only merge if their containing data elements also support
 /// merging.
 impl<T: Clone + Merge> Merge for Option<T> {
-    fn merge(&self, rhs: &Self) -> Result<Self, Box<dyn std::error::Error>> where Self: Sized {
+    fn merge(&self, rhs: &Self) -> Result<Self, Box<dyn std::error::Error>>
+    where
+        Self: Sized,
+    {
         Ok(match (self, rhs) {
             (Some(left), Some(right)) => Some(left.merge(right)?),
             (Some(left), None) => Some(left.clone()),
@@ -38,7 +43,10 @@ impl<T: Clone + Merge> Merge for Option<T> {
 /// result will contain that [Err] value. When both values are [Ok], then the result will
 /// be an [Ok] containing the result of merging the inner values.
 impl<T: Clone + Merge, E: Clone + Merge> Merge for Result<T, E> {
-    fn merge(&self, rhs: &Self) -> Result<Self, Box<dyn std::error::Error>> where Self: Sized {
+    fn merge(&self, rhs: &Self) -> Result<Self, Box<dyn std::error::Error>>
+    where
+        Self: Sized,
+    {
         Ok(match (self, rhs) {
             (Err(left), _) => Err(left.clone()),
             (_, Err(right)) => Err(right.clone()),
@@ -75,7 +83,10 @@ mod tests {
     }
 
     impl Merge for MergeSpy {
-        fn merge(&self, _: &Self) -> Result<Self, Box<dyn std::error::Error>> where Self: Sized {
+        fn merge(&self, _: &Self) -> Result<Self, Box<dyn std::error::Error>>
+        where
+            Self: Sized,
+        {
             Ok(MergeSpy("merged", true))
         }
     }

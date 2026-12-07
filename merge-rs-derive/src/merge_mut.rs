@@ -1,14 +1,15 @@
 use proc_macro::TokenStream;
 use quote::{quote, quote_spanned};
 use syn::spanned::Spanned;
-use syn::{parse_macro_input, DeriveInput, Ident};
+use syn::{parse_macro_input, DeriveInput, Generics, Ident};
 
-fn gen_field_merge_mut_stmts(
-    fields: impl Iterator<Item = super::MergeField>,
-) -> impl Iterator<Item = proc_macro2::TokenStream> {
+fn gen_field_merge_mut_stmts<'a>(
+    fields: &'a [super::MergeField],
+) -> impl Iterator<Item = proc_macro2::TokenStream> + 'a {
+    let fields = fields.iter();
     fields.filter_map(|field| {
-        let member = field.member;
-        match field.strategy {
+        let member = &field.member;
+        match &field.strategy {
             // Regardless of the strategy, if the field is flagged as skip then
             // do not add a `.merge_mut()` call.
             _ if field.skip => None,
@@ -27,12 +28,14 @@ fn gen_field_merge_mut_stmts(
 }
 
 fn gen_merge_mut_trait(
-    ident: Ident,
-    fields: impl Iterator<Item = super::MergeField>,
+    ident: &Ident,
+    generics: &mut Generics,
+    fields: &[super::MergeField],
 ) -> proc_macro2::TokenStream {
+    let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
     let fields = gen_field_merge_mut_stmts(fields);
     quote! {
-        impl merge_rs::MergeMut for #ident {
+        impl #impl_generics ::merge_rs::MergeMut for #ident #ty_generics #where_clause {
             fn merge_mut(&mut self, other: &Self) -> std::result::Result<(), Box<dyn std::error::Error>> {
                 #(#fields)*
                 Ok(())
@@ -42,10 +45,10 @@ fn gen_merge_mut_trait(
 }
 
 pub fn do_derive_merge_mut(input: TokenStream) -> TokenStream {
-    let parsed = parse_macro_input!(input as DeriveInput);
+    let mut parsed = parse_macro_input!(input as DeriveInput);
     match super::parse_fields(&parsed) {
         Err(e) => e.to_compile_error(),
-        Ok(fields) => gen_merge_mut_trait(parsed.ident, fields.into_iter()),
+        Ok(fields) => gen_merge_mut_trait(&parsed.ident, &mut parsed.generics, &fields),
     }
     .into()
 }
