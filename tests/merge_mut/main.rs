@@ -21,4 +21,5 @@ mod stub_strategies {
 
 // Test Modules
 mod basic;
+mod generics;
 mod unimported;
