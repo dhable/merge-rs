@@ -32,7 +32,7 @@ fn gen_field_merge_stmts<'a>(
 
 fn gen_merge_trait(
     ident: &Ident,
-    generics: &mut Generics,
+    generics: &Generics,
     fields: &[super::MergeField],
 ) -> proc_macro2::TokenStream {
     let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
@@ -49,10 +49,10 @@ fn gen_merge_trait(
 }
 
 pub fn do_derive_merge(input: TokenStream) -> TokenStream {
-    let mut parsed = parse_macro_input!(input as DeriveInput);
+    let parsed = parse_macro_input!(input as DeriveInput);
     match super::parse_fields(&parsed) {
         Err(e) => e.to_compile_error(),
-        Ok(fields) => gen_merge_trait(&parsed.ident, &mut parsed.generics, &fields),
+        Ok(fields) => gen_merge_trait(&parsed.ident, &parsed.generics, &fields),
     }
     .into()
 }
