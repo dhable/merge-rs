@@ -1,5 +1,8 @@
 use proc_macro::TokenStream;
-use syn::{Data, DeriveInput, Field, LitBool, Member, Path, Token};
+use syn::{
+    parse_macro_input, Data, DeriveInput, Field, Fields, Generics, Ident, LitBool, Member, Path,
+    Token,
+};
 
 struct MergeField {
     member: Member,
@@ -49,34 +52,64 @@ impl MergeField {
             skip: skip.unwrap_or(false),
         })
     }
-}
 
-fn parse_fields(input: &DeriveInput) -> syn::Result<Vec<MergeField>> {
-    let data = match &input.data {
-        Data::Struct(data) => data,
-        Data::Enum(_) | Data::Union(_) => {
-            return Err(syn::Error::new_spanned(
-                &input.ident,
-                "`Merge` and `MergeMut` can only be derived for structs",
-            ));
+    fn parse(fields: &Fields) -> syn::Result<Vec<MergeField>> {
+        let mut res = vec![];
+        let mut errors: Option<syn::Error> = None;
+
+        let members = fields.members();
+        for (field, member) in fields.iter().zip(members) {
+            match MergeField::new(&member, field) {
+                Ok(field) => res.push(field),
+                Err(e) => match &mut errors {
+                    Some(errors) => errors.combine(e),
+                    None => errors = Some(e),
+                },
+            }
         }
-    };
 
-    let mut fields = vec![];
-    let mut errors: Option<syn::Error> = None;
-    let members = data.fields.members();
-    for (field, member) in data.fields.iter().zip(members) {
-        match MergeField::new(&member, field) {
-            Ok(field) => fields.push(field),
-            Err(e) => match &mut errors {
-                Some(errors) => errors.combine(e),
-                None => errors = Some(e),
-            },
+        match errors {
+            Some(e) => Err(e),
+            None => Ok(res),
         }
     }
-    match errors {
-        Some(e) => Err(e),
-        None => Ok(fields),
+}
+
+struct MergeTarget {
+    ident: Ident,
+    generics: Generics,
+    fields: Vec<MergeField>,
+}
+
+impl MergeTarget {
+    fn new(ident: Ident, generics: Generics, fields: Vec<MergeField>) -> Self {
+        Self {
+            ident,
+            generics,
+            fields,
+        }
+    }
+}
+
+// struct EnumTarget {...} to hold enum data
+
+enum TraitTarget {
+    Struct(MergeTarget),
+}
+
+impl TraitTarget {
+    fn parse(parsed: DeriveInput) -> syn::Result<Self> {
+        match &parsed.data {
+            Data::Struct(data) => {
+                let fields = MergeField::parse(&data.fields)?;
+                let target = MergeTarget::new(parsed.ident, parsed.generics, fields);
+                Ok(Self::Struct(target))
+            }
+            Data::Enum(_) | Data::Union(_) => Err(syn::Error::new_spanned(
+                &parsed.ident,
+                "`Merge` and `MergeMut` can only be derived for structs",
+            )),
+        }
     }
 }
 
@@ -85,10 +118,20 @@ mod merge_mut;
 
 #[proc_macro_derive(MergeMut, attributes(merge_field))]
 pub fn derive_merge_mut(input: TokenStream) -> TokenStream {
-    merge_mut::do_derive_merge_mut(input)
+    let parsed = parse_macro_input!(input as DeriveInput);
+    let parsed = match TraitTarget::parse(parsed) {
+        Err(e) => return e.to_compile_error().into(),
+        Ok(data) => data,
+    };
+    merge_mut::do_derive_merge_mut(parsed)
 }
 
 #[proc_macro_derive(Merge, attributes(merge_field))]
 pub fn derive_merge(input: TokenStream) -> TokenStream {
-    merge::do_derive_merge(input)
+    let parsed = parse_macro_input!(input as DeriveInput);
+    let parsed = match TraitTarget::parse(parsed) {
+        Err(e) => return e.to_compile_error().into(),
+        Ok(data) => data,
+    };
+    merge::do_derive_merge(parsed)
 }
