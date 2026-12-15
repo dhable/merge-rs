@@ -1,7 +1,7 @@
 use proc_macro::TokenStream;
 use syn::{
     parse_macro_input, Data, DeriveInput, Field, Fields, Generics, Ident, LitBool, Member, Path,
-    Token,
+    Token, Variant,
 };
 
 struct MergeField {
@@ -75,39 +75,58 @@ impl MergeField {
     }
 }
 
-struct MergeTarget {
+#[allow(dead_code)]
+struct MergeVariant {
     ident: Ident,
-    generics: Generics,
     fields: Vec<MergeField>,
 }
 
-impl MergeTarget {
-    fn new(ident: Ident, generics: Generics, fields: Vec<MergeField>) -> Self {
-        Self {
-            ident,
-            generics,
-            fields,
-        }
+impl MergeVariant {
+    fn parse(variant: Variant) -> syn::Result<Self> {
+        let ident = variant.ident;
+        let fields = MergeField::parse(&variant.fields)?;
+        Ok(Self { ident, fields })
     }
 }
 
-// struct EnumTarget {...} to hold enum data
-
 enum TraitTarget {
-    Struct(MergeTarget),
+    Struct {
+        ident: Ident,
+        generics: Generics,
+        fields: Vec<MergeField>,
+    },
+    Enum {
+        ident: Ident,
+        generics: Generics,
+        variants: Vec<MergeVariant>,
+    },
 }
 
 impl TraitTarget {
     fn parse(parsed: DeriveInput) -> syn::Result<Self> {
-        match &parsed.data {
+        match parsed.data {
             Data::Struct(data) => {
                 let fields = MergeField::parse(&data.fields)?;
-                let target = MergeTarget::new(parsed.ident, parsed.generics, fields);
-                Ok(Self::Struct(target))
+                Ok(Self::Struct {
+                    ident: parsed.ident,
+                    generics: parsed.generics,
+                    fields,
+                })
             }
-            Data::Enum(_) | Data::Union(_) => Err(syn::Error::new_spanned(
+            Data::Enum(data) => {
+                let mut variants = vec![];
+                for v in data.variants {
+                    variants.push(MergeVariant::parse(v)?);
+                }
+                Ok(Self::Enum {
+                    ident: parsed.ident,
+                    generics: parsed.generics,
+                    variants,
+                })
+            }
+            Data::Union(_) => Err(syn::Error::new_spanned(
                 &parsed.ident,
-                "`Merge` and `MergeMut` can only be derived for structs",
+                "`Merge` and `MergeMut` do not support unions",
             )),
         }
     }

@@ -1,8 +1,8 @@
 use proc_macro::TokenStream;
 use quote::{quote, quote_spanned};
-use syn::spanned::Spanned;
+use syn::{spanned::Spanned, Generics, Ident};
 
-use crate::{MergeField, MergeTarget, TraitTarget};
+use crate::{MergeField, MergeVariant, TraitTarget};
 
 fn gen_field_merge_stmts<'a>(
     fields: &'a [MergeField],
@@ -31,15 +31,13 @@ fn gen_field_merge_stmts<'a>(
     })
 }
 
-fn gen_merge_trait(
-    MergeTarget {
-        ident,
-        generics,
-        fields,
-    }: MergeTarget,
+fn gen_merge_struct_impl(
+    ident: Ident,
+    generics: Generics,
+    fields: &[MergeField],
 ) -> proc_macro2::TokenStream {
     let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
-    let fields = gen_field_merge_stmts(&fields);
+    let fields = gen_field_merge_stmts(fields);
     quote! {
         impl #impl_generics ::merge_rs::Merge for #ident #ty_generics #where_clause {
             fn merge(&self, other: &Self) -> std::result::Result<Self, Box<dyn std::error::Error>> where Self: Sized {
@@ -51,9 +49,26 @@ fn gen_merge_trait(
     }
 }
 
+fn gen_megre_enum_impl(
+    _ident: Ident,
+    _generics: Generics,
+    _fields: &[MergeVariant],
+) -> proc_macro2::TokenStream {
+    todo!()
+}
+
 pub fn do_derive_merge(target: TraitTarget) -> TokenStream {
     match target {
-        TraitTarget::Struct(target) => gen_merge_trait(target),
+        TraitTarget::Struct {
+            ident,
+            generics,
+            fields,
+        } => gen_merge_struct_impl(ident, generics, &fields),
+        TraitTarget::Enum {
+            ident,
+            generics,
+            variants,
+        } => gen_megre_enum_impl(ident, generics, &variants),
     }
     .into()
 }
