@@ -16,9 +16,16 @@ mod stub_strategies {
             Ok(*lhs)
         }
     }
+
+    pub fn xor(lhs: &bool, rhs: &bool) -> Result<bool, Infallible> {
+        Ok(*lhs != *rhs)
+    }
 }
 
 // Test Modules
-mod basic;
-mod generics;
+mod basic_enums;
+mod basic_structs;
+mod generics_enums;
+mod generics_structs;
+mod nested_enums;
 mod unimported;
