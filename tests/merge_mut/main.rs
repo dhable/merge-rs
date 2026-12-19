@@ -20,6 +20,7 @@ mod stub_strategies {
 }
 
 // Test Modules
-mod basic;
-mod generics;
+mod basic_enums;
+mod basic_structs;
+mod generics_structs;
 mod unimported;
