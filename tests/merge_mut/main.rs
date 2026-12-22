@@ -22,5 +22,6 @@ mod stub_strategies {
 // Test Modules
 mod basic_enums;
 mod basic_structs;
+mod generics_enums;
 mod generics_structs;
 mod unimported;
