@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3](https://github.com/dhable/merge-rs/compare/v0.5.2...v0.5.3) - 2026-12-22
+
+### Added
+
+- generate `MergeMut` for enums
+
+### Other
+
+- additional enum test cases
+
 ## [0.5.2](https://github.com/dhable/merge-rs/compare/v0.5.1...v0.5.2) - 2026-12-18
 
 ### Added
